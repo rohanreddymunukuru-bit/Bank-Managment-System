@@ -1,0 +1,103 @@
+import java.util.*;
+
+public class CrosswordBuilder {
+    private final int rows;
+    private final int cols;
+    private final char[][] grid;
+    private static final char EMPTY = '-';
+
+    public CrosswordBuilder(int rows, int cols) {
+        this.rows = rows;
+        this.cols = cols;
+        this.grid = new char[rows][cols];
+        for (int r = 0; r < rows; r++) Arrays.fill(grid[r], EMPTY);
+    }
+
+    public enum Dir { HORIZONTAL, VERTICAL }
+
+    private static class Placed {
+        List<int[]> coords = new ArrayList<>();
+        void add(int r, int c) { coords.add(new int[]{r, c}); }
+    }
+
+    public boolean canPlace(String word, int r, int c, Dir dir) {
+        int len = word.length();
+        if (dir == Dir.HORIZONTAL) {
+            if (c + len > cols) return false;
+        } else {
+            if (r + len > rows) return false;
+        }
+        for (int i = 0; i < len; i++) {
+            int rr = (dir == Dir.HORIZONTAL) ? r : r + i;
+            int cc = (dir == Dir.HORIZONTAL) ? c + i : c;
+            char ch = grid[rr][cc];
+            if (ch != EMPTY && ch != word.charAt(i)) return false;
+            if (dir == Dir.HORIZONTAL) {
+                if (rr - 1 >= 0 && grid[rr - 1][cc] != EMPTY) return false;
+                if (rr + 1 < rows && grid[rr + 1][cc] != EMPTY) return false;
+            } else {
+                if (cc - 1 >= 0 && grid[rr][cc - 1] != EMPTY) return false;
+                if (cc + 1 < cols && grid[rr][cc + 1] != EMPTY) return false;
+            }
+        }
+        if (dir == Dir.HORIZONTAL) {
+            if (c - 1 >= 0 && grid[r][c - 1] != EMPTY) return false;
+            if (c + len < cols && grid[r][c + len] != EMPTY) return false;
+        } else {
+            if (r - 1 >= 0 && grid[r - 1][c] != EMPTY) return false;
+            if (r + len < rows && grid[r + len][c] != EMPTY) return false;
+        }
+        return true;
+    }
+
+    public Placed place(String word, int r, int c, Dir dir) {
+        Placed placed = new Placed();
+        for (int i = 0; i < word.length(); i++) {
+            int rr = (dir == Dir.HORIZONTAL) ? r : r + i;
+            int cc = (dir == Dir.HORIZONTAL) ? c + i : c;
+            if (grid[rr][cc] == EMPTY) {
+                grid[rr][cc] = word.charAt(i);
+                placed.add(rr, cc);
+            }
+        }
+        return placed;
+    }
+
+    public void remove(Placed placed) {
+        for (int[] p : placed.coords) {
+            grid[p[0]][p[1]] = EMPTY;
+        }
+    }
+
+    public boolean solve(List<String> words, int index) {
+        if (index == words.size()) return true;
+        String w = words.get(index);
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                for (Dir d : Dir.values()) {
+                    if (canPlace(w, r, c, d)) {
+                        Placed p = place(w, r, c, d);
+                        if (solve(words, index + 1)) return true;
+                        remove(p);
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    public void print() {
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) System.out.print(grid[r][c] + " ");
+            System.out.println();
+        }
+    }
+
+    public static void main(String[] args) {
+        CrosswordBuilder cb = new CrosswordBuilder(10, 10);
+        List<String> words = Arrays.asList("JAVA", "CODE", "STRING", "CLASS");
+        if (cb.solve(words, 0)) cb.print();
+        else System.out.println("No solution found");
+    }
+}
+g
